@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ENP 2P ER Command — Test Interface & Prototype</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #115e59;
+    --accent: #0284c7;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --hot: #dc2626;
+    --warm: #d97706;
+    --nurture: #2563eb;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .banner {
+    background: var(--warn-bg); color: var(--warn-text);
+    padding: 10px 16px; text-align: center; font-size: 14px; font-weight: 600;
+    border-bottom: 1px solid #fcd34d;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a, #0f766e);
+    color: #fff; padding: 20px 24px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; opacity: 0.9; font-size: 14px; }
+  .container { max-width: 1080px; margin: 20px auto; padding: 0 16px 40px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .panel { display: none; background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .req { color: #dc2626; }
+  input, select, textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; background: #fff;
+  }
+  .checkbox-group { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+  .checkbox-group label { font-weight: 400; display: flex; align-items: center; gap: 8px; margin: 0; }
+  .checkbox-group input { width: auto; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; padding: 10px 18px;
+    border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-secondary:hover { background: #cbd5e1; }
+  .score-preview {
+    margin-top: 16px; padding: 14px; border-radius: 10px; background: #f0fdfa;
+    border: 1px solid #99f6e4; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .badge-hot { background: var(--hot); }
+  .badge-warm { background: var(--warm); }
+  .badge-nurture { background: var(--nurture); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  th { background: #f8fafc; font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; }
+  .msg.ok { display: block; background: #dcfce7; color: #166534; }
+  .fb-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #f8fafc; }
+</style>
+</head>
+<body>
+<div class="banner">
+  โหมดทดสอบ (Sandbox Prototype) — ข้อมูลที่กรอกและฟีดแบคจะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่แก้ไขข้อมูลต้นฉบับใน Google Sheets
+</div>
+<header>
+  <h1>ENP 2P ER Command — Test Interface &amp; Prototype</h1>
+  <p>เว็บแอปพลิเคชันจำลองสำหรับทีมงานทดลองกรอกข้อมูล Lead, ตรวจคะแนนจัดกลุ่มอัตโนมัติ และส่งฟีดแบค</p>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('form')">1. แบบฟอร์มรับข้อมูล (Test Form)</button>
+    <button class="tab-btn" onclick="showTab('dashboard')">2. แดชบอร์ด &amp; รายการจำลอง</button>
+    <button class="tab-btn" onclick="showTab('rules')">3. เกณฑ์การจัดกลุ่ม (Rules)</button>
+    <button class="tab-btn" onclick="showTab('feedback')">4. ส่งฟีดแบคทีมทดสอบ</button>
+  </div>
+
+  <!-- Tab 1: Form -->
+  <section id="tab-form" class="panel active">
+    <h2 style="margin-top:0">แบบฟอร์ม Lead Capture (จำลองจาก Form_Blueprint)</h2>
+    <form id="leadForm" onsubmit="submitLead(event)">
+      <div class="grid">
+        <div>
+          <label>1. ชื่อ-นามสกุลผู้ติดต่อ <span class="req">*</span></label>
+          <input id="f_name" required placeholder="เช่น นพ.สมชาย ใจดี" />
+        </div>
+        <div>
+          <label>2. ตำแหน่ง / บทบาท <span class="req">*</span></label>
+          <select id="f_role" required>
+            <option value="">-- เลือก --</option>
+            <option>ผู้อำนวยการ/ผู้บริหาร</option>
+            <option>แพทย์ ER</option>
+            <option>หัวหน้าพยาบาล ER</option>
+            <option>IT/Informatics</option>
+            <option>อื่นๆ</option>
+          </select>
+        </div>
+        <div>
+          <label>3. อีเมลสำหรับติดต่อ <span class="req">*</span></label>
+          <input id="f_email" type="email" required placeholder="name@hospital.th" />
+        </div>
+        <div>
+          <label>4. เบอร์โทรศัพท์ / LINE ID <span class="req">*</span></label>
+          <input id="f_phone" required placeholder="081-234-5678 / lineid" />
+        </div>
+        <div>
+          <label>5. ชื่อโรงพยาบาล / คลินิก <span class="req">*</span></label>
+          <input id="f_org" required placeholder="เช่น โรงพยาบาลตัวอย่าง" />
+        </div>
+        <div>
+          <label>6. ประเภทสถานพยาบาล <span class="req">*</span></label>
+          <select id="f_type" required onchange="updatePreview()">
+            <option value="">-- เลือก --</option>
+            <option value="โรงพยาบาลเอกชน">โรงพยาบาลเอกชน (+30)</option>
+            <option value="โรงพยาบาลรัฐ/มหาวิทยาลัย">โรงพยาบาลรัฐ/มหาวิทยาลัย (+25)</option>
+            <option value="คลินิกเฉพาะทาง/Urgent Care">คลินิกเฉพาะทาง/Urgent Care (+15)</option>
+            <option value="เครือคลินิก">เครือคลินิก (+15)</option>
+          </select>
+        </div>
+        <div>
+          <label>7. จำนวนเตียง ER / OPD</label>
+          <select id="f_beds">
+            <option value="">-- ไม่ระบุ --</option>
+            <option>&lt;10 เตียง</option>
+            <option>10-20 เตียง</option>
+            <option>20-50 เตียง</option>
+            <option>&gt;50 เตียง</option>
+          </select>
+        </div>
+        <div>
+          <label>8. ปริมาณเคส ER เฉลี่ยต่อวัน <span class="req">*</span></label>
+          <select id="f_cases" required onchange="updatePreview()">
+            <option value="">-- เลือก --</option>
+            <option value=">100 เคส/วัน">&gt;100 เคส/วัน (+25)</option>
+            <option value="30-100 เคส/วัน">30-100 เคส/วัน (+15)</option>
+            <option value="<30 เคส/วัน">&lt;30 เคส/วัน (+5)</option>
+          </select>
+        </div>
+        <div>
+          <label>9. ระบบ HIS / EMR ที่ใช้อยู่</label>
+          <input id="f_his" placeholder="เช่น HOSxP, SSB, TrakCare" />
+        </div>
+        <div>
+          <label>11. ความเร่งด่วนในการเริ่มใช้ <span class="req">*</span></label>
+          <select id="f_urgency" required onchange="updatePreview()">
+            <option value="">-- เลือก --</option>
+            <option value="ภายใน 1 เดือน">ภายใน 1 เดือน (+30)</option>
+            <option value="ภายใน 3 เดือน">ภายใน 3 เดือน (+20)</option>
+            <option value="ศึกษาข้อมูลไว้ก่อน (>3 เดือน)">ศึกษาข้อมูลไว้ก่อน (&gt;3 เดือน) (+5)</option>
+          </select>
+        </div>
+        <div>
+          <label>12. งบประมาณโดยประมาณ</label>
+          <select id="f_budget">
+            <option value="">-- ไม่ระบุ --</option>
+            <option>&lt;100,000 บาท</option>
+            <option>100,000-500,000 บาท</option>
+            <option>&gt;500,000 บาท</option>
+            <option>ยังไม่กำหนด</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <label>10. Pain Point หลักที่ต้องการแก้ไข <span class="req">*</span></label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" name="pain" value="Triage ช้า" /> Triage ช้า</label>
+          <label><input type="checkbox" name="pain" value="Standing Order ไม่เป็นมาตรฐาน" /> Standing Order ไม่เป็นมาตรฐาน</label>
+          <label><input type="checkbox" name="pain" value="การส่งต่อข้อมูลไม่ต่อเนื่อง" /> การส่งต่อข้อมูลไม่ต่อเนื่อง</label>
+          <label><input type="checkbox" name="pain" value="รายงาน/Dashboard ไม่เรียลไทม์" /> รายงาน/Dashboard ไม่เรียลไทม์</label>
+        </div>
+      </div>
+
+      <div class="score-preview">
+        <div>
+          <strong>คะแนนจำลอง (Lead Score):</strong>
+          <span id="previewScore" style="font-size:20px;font-weight:700;margin-left:6px">0</span> / 85 คะแนน (จากเกณฑ์หลัก 3 มิติ)
+        </div>
+        <div id="previewTier"><span class="badge badge-nurture">รอเลือกข้อมูล</span></div>
+      </div>
+
+      <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="submit" class="btn">บันทึกข้อมูลจำลอง</button>
+        <button type="button" class="btn btn-secondary" onclick="resetForm()">ล้างฟอร์ม</button>
+      </div>
+      <div id="formMsg" class="msg ok"></div>
+    </form>
+  </section>
+
+  <!-- Tab 2: Dashboard -->
+  <section id="tab-dashboard" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <h2 style="margin:0">แดชบอร์ด &amp; รายการ Lead จำลอง</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="exportData('leads')">คัดลอก JSON</button>
+        <button class="btn btn-secondary" onclick="clearLeads()">รีเซ็ตข้อมูลทดสอบ</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Lead ทั้งหมด</div><div class="val" id="kpiTotal">1</div></div>
+      <div class="kpi"><div class="label">Tier A (Hot)</div><div class="val" style="color:var(--hot)" id="kpiA">1</div></div>
+      <div class="kpi"><div class="label">Tier B (Warm)</div><div class="val" style="color:var(--warm)" id="kpiB">0</div></div>
+      <div class="kpi"><div class="label">Tier C (Nurture)</div><div class="val" style="color:var(--nurture)" id="kpiC">0</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lead ID</th><th>ชื่อ-นามสกุล</th><th>สถานพยาบาล</th><th>ประเภท</th><th>เคส ER/วัน</th><th>ความเร่งด่วน</th><th>คะแนน</th><th>Segment Tier</th><th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody id="leadsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Tab 3: Rules -->
+  <section id="tab-rules" class="panel">
+    <h2 style="margin-top:0">เกณฑ์การจัดกลุ่ม (Segmentation_Rules)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>มิติ</th><th>เกณฑ์ / ตัวเลือก</th><th>คะแนน</th><th>คำอธิบาย</th></tr></thead>
+        <tbody>
+          <tr><td>ประเภทสถานพยาบาล</td><td>โรงพยาบาลเอกชน / ศูนย์การแพทย์เฉพาะทาง</td><td>30</td><td>กลุ่มเป้าหมายหลักที่มีความพร้อมด้านงบประมาณและโครงสร้าง ER</td></tr>
+          <tr><td>ประเภทสถานพยาบาล</td><td>โรงพยาบาลรัฐ / โรงพยาบาลมหาวิทยาลัย</td><td>25</td><td>โครงการขนาดใหญ่ ควรจัดทีม Solution Architect ดูแล</td></tr>
+          <tr><td>ประเภทสถานพยาบาล</td><td>คลินิกเฉพาะทาง / Urgent Care / เครือคลินิก</td><td>15</td><td>เหมาะกับแพ็กเกจ Trial ขนาดเล็ก-กลาง</td></tr>
+          <tr><td>ปริมาณเคส ER/วัน</td><td>&gt;100 เคส/วัน</td><td>25</td><td>ต้องการระบบ Command Center ทันที</td></tr>
+          <tr><td>ปริมาณเคส ER/วัน</td><td>30-100 เคส/วัน</td><td>15</td><td>ขนาดกลาง เหมาะกับ Standing Order Suite</td></tr>
+          <tr><td>ปริมาณเคส ER/วัน</td><td>&lt;30 เคส/วัน</td><td>5</td><td>เริ่มต้นด้วย Self-guided Demo</td></tr>
+          <tr><td>ความเร่งด่วน</td><td>ภายใน 1 เดือน</td><td>30</td><td>Priority สูงสุด นัด Demo ภายใน 24 ชม.</td></tr>
+          <tr><td>ความเร่งด่วน</td><td>ภายใน 3 เดือน</td><td>20</td><td>ส่ง Case Study และนัด Discovery Call</td></tr>
+          <tr><td>ความเร่งด่วน</td><td>ศึกษาข้อมูลไว้ก่อน (&gt;3 เดือน)</td><td>5</td><td>เข้า Nurture Email Sequence รายเดือน</td></tr>
+          <tr><td>เกรดสรุป</td><td>Tier A (Hot): 75–100 คะแนน</td><td>SLA 24 ชม.</td><td>โทรติดต่อกลับและนัด Live Demo โดยทีมหลัก</td></tr>
+          <tr><td>เกรดสรุป</td><td>Tier B (Warm): 45–74 คะแนน</td><td>SLA 48–72 ชม.</td><td>ส่งเดโมวิดีโอ + เอกสาร ENP 2P ER Standing Order</td></tr>
+          <tr><td>เกรดสรุป</td><td>Tier C (Nurture): &lt;45 คะแนน</td><td>อัตโนมัติ</td><td>เข้าสู่ระบบ Email Nurture รายเดือน</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Tab 4: Feedback -->
+  <section id="tab-feedback" class="panel">
+    <h2 style="margin-top:0">กล่องส่งฟีดแบคจากทีมทดสอบ (Test Feedback)</h2>
+    <form onsubmit="submitFeedback(event)">
+      <div class="grid">
+        <div>
+          <label>ชื่อผู้ทดสอบ <span class="req">*</span></label>
+          <input id="fb_name" required placeholder="เช่น คุณเอ / ทีมพยาบาล" />
+        </div>
+        <div>
+          <label>หน้าจอ / โมดูลที่ทดสอบ</label>
+          <select id="fb_module">
+            <option>แบบฟอร์ม Lead Capture</option>
+            <option>แดชบอร์ด &amp; ตาราง Lead</option>
+            <option>เกณฑ์การจัดกลุ่ม (Scoring)</option>
+            <option>ภาพรวมระบบ</option>
+          </select>
+        </div>
+        <div>
+          <label>ระดับความพึงพอใจ (1–5)</label>
+          <select id="fb_rating">
+            <option value="5">5 — ดีมาก</option>
+            <option value="4" selected>4 — ดี</option>
+            <option value="3">3 — ปานกลาง</option>
+            <option value="2">2 — ควรปรับปรุง</option>
+            <option value="1">1 — พบปัญหาหลัก</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label>รายละเอียดข้อเสนอแนะ / บั๊กที่พบ <span class="req">*</span></label>
+        <textarea id="fb_text" rows="3" required placeholder="ระบุสิ่งที่ใช้งานได้ดี จุดที่ติดขัด หรือข้อเสนอแนะเพิ่มเติม..."></textarea>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="submit" class="btn">บันทึกฟีดแบค</button>
+        <button type="button" class="btn btn-secondary" onclick="exportData('feedback')">คัดลอกฟีดแบคทั้งหมด (JSON)</button>
+      </div>
+      <div id="fbMsg" class="msg ok"></div>
+    </form>
+    <h3 style="margin-top:20px">รายการฟีดแบคในเครื่องนี้</h3>
+    <div id="fbList"></div>
+  </section>
+</div>
+
+<script>
+const SAMPLE_LEAD = {
+  id: 'LD-001',
+  name: '(ตัวอย่าง) นพ.สมชาย ใจดี',
+  org: 'โรงพยาบาลตัวอย่าง',
+  type: 'โรงพยาบาลเอกชน',
+  cases: '>100 เคส/วัน',
+  urgency: 'ภายใน 1 เดือน',
+  score: 95,
+  tier: 'Tier A (Hot)',
+  status: 'Qualified'
+};
+
+let leads = JSON.parse(localStorage.getItem('enp2p_test_leads') || 'null') || [SAMPLE_LEAD];
+let feedbacks = JSON.parse(localStorage.getItem('enp2p_test_feedbacks') || '[]');
+
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const idx = { form: 0, dashboard: 1, rules: 2, feedback: 3 }[name];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (name === 'dashboard') renderLeads();
+  if (name === 'feedback') renderFeedbacks();
+}
+
+function calcScore(type, cases, urgency) {
+  let s = 0;
+  if (type === 'โรงพยาบาลเอกชน') s += 30;
+  else if (type === 'โรงพยาบาลรัฐ/มหาวิทยาลัย') s += 25;
+  else if (type === 'คลินิกเฉพาะทาง/Urgent Care' || type === 'เครือคลินิก') s += 15;
+  if (cases === '>100 เคส/วัน') s += 25;
+  else if (cases === '30-100 เคส/วัน') s += 15;
+  else if (cases === '<30 เคส/วัน') s += 5;
+  if (urgency === 'ภายใน 1 เดือน') s += 30;
+  else if (urgency === 'ภายใน 3 เดือน') s += 20;
+  else if (urgency === 'ศึกษาข้อมูลไว้ก่อน (>3 เดือน)') s += 5;
+  let tier = 'Tier C (Nurture)';
+  if (s >= 75) tier = 'Tier A (Hot)';
+  else if (s >= 45) tier = 'Tier B (Warm)';
+  return { score: s, tier };
+}
+
+function updatePreview() {
+  const { score, tier } = calcScore(
+    document.getElementById('f_type').value,
+    document.getElementById('f_cases').value,
+    document.getElementById('f_urgency').value
+  );
+  document.getElementById('previewScore').textContent = score;
+  const cls = tier.includes('Tier A') ? 'badge-hot' : tier.includes('Tier B') ? 'badge-warm' : 'badge-nurture';
+  document.getElementById('previewTier').innerHTML = '<span class="badge ' + cls + '">' + tier + '</span>';
+}
+
+function submitLead(e) {
+  e.preventDefault();
+  const pains = [...document.querySelectorAll('input[name="pain"]:checked')].map(x => x.value);
+  if (!pains.length) { alert('กรุณาเลือก Pain Point อย่างน้อย 1 ข้อ'); return; }
+  const type = document.getElementById('f_type').value;
+  const cases = document.getElementById('f_cases').value;
+  const urgency = document.getElementById('f_urgency').value;
+  const { score, tier } = calcScore(type, cases, urgency);
+  const newLead = {
+    id: 'LD-T' + String(leads.length + 1).padStart(3, '0'),
+    name: document.getElementById('f_name').value,
+    org: document.getElementById('f_org').value,
+    type, cases, urgency, score, tier,
+    status: 'Test Submission',
+    pains
+  };
+  leads.unshift(newLead);
+  localStorage.setItem('enp2p_test_leads', JSON.stringify(leads));
+  const msg = document.getElementById('formMsg');
+  msg.textContent = 'บันทึกข้อมูลจำลอง ' + newLead.id + ' เรียบร้อยแล้ว (' + tier + ' • ' + score + ' คะแนน) — ไม่กระทบ Google Sheets ต้นฉบับ';
+  msg.style.display = 'block';
+  e.target.reset();
+  updatePreview();
+}
+
+function resetForm() {
+  document.getElementById('leadForm').reset();
+  updatePreview();
+  document.getElementById('formMsg').style.display = 'none';
+}
+
+function renderLeads() {
+  const tbody = document.getElementById('leadsBody');
+  tbody.innerHTML = leads.map(l => {
+    const cls = l.tier.includes('Tier A') ? 'badge-hot' : l.tier.includes('Tier B') ? 'badge-warm' : 'badge-nurture';
+    return '<tr><td>' + l.id + '</td><td>' + l.name + '</td><td>' + l.org + '</td><td>' + l.type +
+      '</td><td>' + l.cases + '</td><td>' + l.urgency + '</td><td>' + l.score +
+      '</td><td><span class="badge ' + cls + '">' + l.tier + '</span></td><td>' + l.status + '</td></tr>';
+  }).join('');
+  document.getElementById('kpiTotal').textContent = leads.length;
+  document.getElementById('kpiA').textContent = leads.filter(x => x.tier.includes('Tier A')).length;
+  document.getElementById('kpiB').textContent = leads.filter(x => x.tier.includes('Tier B')).length;
+  document.getElementById('kpiC').textContent = leads.filter(x => x.tier.includes('Tier C')).length;
+}
+
+function clearLeads() {
+  leads = [SAMPLE_LEAD];
+  localStorage.setItem('enp2p_test_leads', JSON.stringify(leads));
+  renderLeads();
+}
+
+function submitFeedback(e) {
+  e.preventDefault();
+  const fb = {
+    at: new Date().toLocaleString('th-TH'),
+    name: document.getElementById('fb_name').value,
+    module: document.getElementById('fb_module').value,
+    rating: document.getElementById('fb_rating').value,
+    text: document.getElementById('fb_text').value
+  };
+  feedbacks.unshift(fb);
+  localStorage.setItem('enp2p_test_feedbacks', JSON.stringify(feedbacks));
+  const msg = document.getElementById('fbMsg');
+  msg.textContent = 'บันทึกฟีดแบคในเครื่องเรียบร้อยแล้ว';
+  msg.style.display = 'block';
+  e.target.reset();
+  renderFeedbacks();
+}
+
+function renderFeedbacks() {
+  const box = document.getElementById('fbList');
+  if (!feedbacks.length) { box.innerHTML = '<p style="color:#64748b">ยังไม่มีฟีดแบคที่บันทึกไว้</p>'; return; }
+  box.innerHTML = feedbacks.map(f =>
+    '<div class="fb-item"><strong>' + f.name + '</strong> (' + f.module + ' • คะแนน ' + f.rating + '/5) <span style="color:#64748b;font-size:12px">' + f.at + '</span><p style="margin:6px 0 0">' + f.text + '</p></div>'
+  ).join('');
+}
+
+function exportData(kind) {
+  const txt = JSON.stringify(kind === 'leads' ? leads : feedbacks, null, 2);
+  navigator.clipboard.writeText(txt).then(() => alert('คัดลอกข้อมูล ' + kind + ' เป็น JSON แล้ว'));
+}
+
+renderLeads();
+renderFeedbacks();
+</script>
+</body>
+</html>
